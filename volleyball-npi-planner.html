@@ -45,9 +45,10 @@ header select{background:#fff;color:#231f20;border-color:#fff}header label{font-
 .c button{padding:4px;font-weight:700;font-variant-numeric:tabular-nums}.c>span{text-align:center;font-variant-numeric:tabular-nums;font-weight:700}.c.h{font-size:14px;color:var(--mut);padding:0 0 6px;border-bottom:2px solid var(--ink);margin-top:14px;align-items:end}.c.h>span{font-weight:500}
 .send{margin-top:28px;padding:18px;background:var(--soft);border-radius:4px}.send .row{margin-top:10px}.send summary{cursor:pointer;padding:12px 0;font-weight:600;margin-top:6px}textarea{width:100%;font:500 16px/1.4 Barlow,Arial,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:10px;margin-top:10px}[hidden]{display:none!important}
 #q{width:100%;margin:12px 0 8px}#more{margin-top:12px}
+.gh{padding:16px 0 6px;font-weight:700;border-bottom:1px solid var(--line)}
 .how{background:var(--soft)}.how ul{margin:10px 0 0;padding-left:20px;max-width:75ch}.how li{margin:6px 0}
 </style>
-<main class="band"><div class="in"><p style="max-width:75ch;margin-bottom:26px">Use this to see how a schedule and its results feed into NPI. It doesn’t recommend opponents. Every program schedules for its own reasons, and NPI is only one of them.</p></div><div class="in cols">
+<main class="band"><div class="in"><p style="max-width:75ch;margin-bottom:26px">Use this to see how a schedule and its results feed into NPI. It doesn’t tell anyone who to play. Every program schedules for its own reasons, and NPI is only one of them.</p></div><div class="in cols">
 <section aria-labelledby="s1"><h2 id="s1">Your schedule</h2>
 <div class="row tools"><button id="y2026">2026 as played</button><button id="y2027">2027 plan</button><button id="y2028">2028 plan</button><button id="y2029">2029 plan</button></div>
 <p class="sm mut" id="pnote"></p><p class="sm mut">The number box is each opponent’s NPI. For 2027 on, it is their 2026 season re-rated on the new dials. Type a new one if you expect that team to change.</p><div class="row tools" id="acts"><button id="fill"></button><button id="prev"></button><button id="reset">Start over</button><button id="undo">Undo</button></div><div id="list"></div>
@@ -56,9 +57,9 @@ header select{background:#fff;color:#231f20;border-color:#fff}header label{font-
 <section aria-labelledby="s2"><h2 id="s2">Try an opponent</h2>
 <p class="mut" style="margin-top:6px">Add a team as a win or a loss. Each button shows what your projected NPI would become.</p>
 <input id="q" type="search" placeholder="Search all Division III teams" aria-label="Search all Division III teams">
-<div class="row" id="reg"><button data-r="1">Our region</button><button data-r="0">Nationwide</button></div>
+<div class="row" id="reg"><button data-r="2">Starting points</button><button data-r="1">Our region</button><button data-r="0">Nationwide</button></div>
 <div class="row" id="tier" style="margin-top:8px"><button data-t="0">Any NPI</button><button data-t="1"></button><button data-t="2"></button></div>
-<div id="cand"></div><button id="more">Show more</button></section>
+<p class="sm mut" id="rnote" style="margin-top:10px"></p><div id="cand"></div><button id="more">Show more</button></section>
 </div></main>
 <style>.how .cols{align-items:start}.how h3{margin-bottom:6px}.how p{max-width:65ch;margin-top:8px}table{border-collapse:collapse;width:100%;margin-top:10px}th,td{text-align:right;padding:9px 0 9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left;padding-left:0}thead th{border-bottom:2px solid var(--ink);font-size:14px}td.ch{font-weight:700;color:var(--act)}</style>
 <section class="band how"><div class="in cols"><div><h2>The dials behind the numbers</h2>
@@ -90,7 +91,7 @@ function calc(ms){
  const cur=()=>{let x=0,y=0;for(let i=0;i<a;i++){x+=w[i].v*w[i].k;y+=w[i].k}for(let i=0;i<b;i++){x+=l[i].v*l[i].k;y+=l[i].k}return y?x/y:0};
  for(let n=0;n<300;n++){let ch=0;if(a<w.length&&w[a].v>cur()){a++;ch=1}else if(a>need&&w[a-1].v<cur()){a--;ch=1}if(b&&(a||b>1)&&l[b-1].v>cur()){b--;ch=1}if(!ch)break}
  return{n:cur(),offW:new Set(w.slice(a).map(x=>x.i)),offL:new Set(l.slice(b).map(x=>x.i))}}
-let me='Carthage',ms=[],hist=[],reg=1,tier=0,show=10,yr=2027,plans={};
+let me='Carthage',ms=[],hist=[],reg=2,tier=0,show=10,yr=2027,plans={};
 const mk=(o,r)=>({o,r,n:rate(o)}),conf=o=>C.includes(o)&&(o!='Concordia Wisconsin'&&me!='Concordia Wisconsin'||yr!=2026);
 const K=()=>'cciw-wvb-npi-v3-'+me,Y=[2027,2028,2029];
 const good=a=>Array.isArray(a)&&a.every(m=>m&&T.has(m.o)&&['W','T','L'].includes(m.r)&&+m.n>=0&&+m.n<=100);
@@ -122,10 +123,24 @@ function draw(){save();const R=calc(ms),N=R.n,as=r=>calc(ms.map(m=>m.r=='T'?{...
  const ix=ms.map((m,i)=>[m,i]),A=ix.filter(([m])=>!conf(m.o)),B=ix.filter(([m])=>conf(m.o));
  const grp=(h,a)=>`<div class="grp"><h3>${h}</h3><span class="sm">${rec(a.map(x=>x[0]))}</span></div>`+(a.length?a.map(x=>line(...x)).join(''):'<p class="mut" style="padding:14px 0">None yet. Use Try an opponent to add them.</p>');
  const ae=document.activeElement?.id;$('list').innerHTML=grp('Non-conference',A)+grp('CCIW',B);if(ae&&/^[nr]\d/.test(ae))$(ae)?.focus();cands()}
-function cands(){const hi=yr==2026?55.5:60,lo=yr==2026?48:52.5,tb=document.querySelectorAll('#tier button');tb[2].textContent=hi+' or higher';tb[1].textContent=lo+' to '+(hi-.1).toFixed(1);const q=$('q').value.trim().toLowerCase(),a=D.teams.filter(t=>t[0]!=me&&!(C.includes(t[0])&&conf(t[0]))&&(q?(t[0]+' '+t[1]).toLowerCase().includes(q):(!reg||t[4])&&(tier==2?rate(t[0])>=hi:tier==1?rate(t[0])>=lo&&rate(t[0])<hi:1))).sort((x,y)=>x[0].localeCompare(y[0]));
- const w=(o,r)=>f(calc([...ms,mk(o,r)]).n);
- $('cand').innerHTML=`<div class="c h"><div>${a.length} team${a.length==1?'':'s'}, A to Z</div><span>Add as win</span><span>Add as loss</span></div>`+a.slice(0,show).map(t=>{const on=ms.filter(m=>m.o==t[0]).length;return`<div class="c"><div><strong>${esc(t[0])}</strong><div class="sm mut">${esc(t[1])}, ${esc(t[5])}. 2026 NPI ${f(t[2])}${yr==2026?'':', rated '+f(rate(t[0]))+' for 2027'}${on?'. On your schedule':''}</div></div>${['W','L'].map(r=>`<button data-add="${D.teams.indexOf(t)}" data-r="${r}" aria-label="Add ${esc(t[0])} as a ${r=='W'?'win':'loss'}">${w(t[0],r)}</button>`).join('')}</div>`}).join('');
- $('more').hidden=a.length<=show;
+function cands(){const hi=yr==2026?55.5:60,lo=yr==2026?48:52.5,tb=document.querySelectorAll('#tier button');tb[2].textContent=hi+' or higher';tb[1].textContent=lo+' to '+(hi-.1).toFixed(1);const q=$('q').value.trim().toLowerCase(),a=D.teams.filter(t=>t[0]!=me&&!(C.includes(t[0])&&conf(t[0]))&&(q?(t[0]+' '+t[1]).toLowerCase().includes(q):(reg!=1||t[4])&&(tier==2?rate(t[0])>=hi:tier==1?rate(t[0])>=lo&&rate(t[0])<hi:1))).sort((x,y)=>x[0].localeCompare(y[0]));
+ const w=(o,r)=>f(calc([...ms,mk(o,r)]).n),sug=reg==2&&!q,on=o=>ms.filter(m=>m.o==o).length;
+ const row=(t,why)=>`<div class="c"><div><strong>${esc(t[0])}</strong><div class="sm mut">${why?esc(why)+'. ':''}${esc(t[1])}, ${esc(t[5])}. 2026 NPI ${f(t[2])}${yr==2026?'':', rated '+f(rate(t[0]))+' for 2027'}${on(t[0])?'. On your schedule':''}</div></div>${['W','L'].map(r=>`<button data-add="${D.teams.indexOf(t)}" data-r="${r}" aria-label="Add ${esc(t[0])} as a ${r=='W'?'win':'loss'}">${w(t[0],r)}</button>`).join('')}</div>`;
+ const head=s=>`<div class="c h"><div>${s}</div><span>Add as win</span><span>Add as loss</span></div>`;
+ $('rnote').hidden=!sug;
+ if(sug){const mine=new Map(),peers=new Map();
+  for(const[o,r]of D.sched[me])if(!conf(o))mine.set(o,(mine.get(o)||'')+r);
+  for(const c of C)if(c!=me&&c!='Concordia Wisconsin')for(const o of new Set(D.sched[c].map(x=>x[0])))if(!C.includes(o))peers.set(o,[...(peers.get(o)||[]),c]);
+  const free=a.filter(t=>!on(t[0])),G=[[],[],[]],my=T.get(me)[2];
+  for(const t of free){if(mine.has(t[0])){const s=mine.get(t[0]),W=s.split('W').length-1,L=s.length-W;G[0].push([t,`You went ${W}-${L} against them`])}
+   else if(peers.has(t[0])){const p=peers.get(t[0]);G[1].push([t,p.length>3?`Played ${p.length} CCIW teams`:'Played '+p.join(', '),p.length])}
+   else if(t[4]&&Math.abs(t[2]-my)<=4)G[2].push([t,'',-Math.abs(t[2]-my)])}
+  G[1].sort((x,y)=>y[2]-x[2]);G[2].sort((x,y)=>y[2]-x[2]);const cap=show/2;
+  const names=['You played them in 2026','Other CCIW teams played them in 2026','In our region, within 4 points of your 2026 NPI'],n=G.reduce((s,g)=>s+g.length,0);
+  $('rnote').textContent='Ideas drawn from 2026 schedules and NPI, not conference recommendations. Teams already in this plan are left out. Use the NPI buttons to narrow the list.';
+  $('cand').innerHTML=head(`${n} team${n==1?'':'s'}`)+(n?G.map((g,i)=>g.length?`<div class="gh">${names[i]} (${g.length})</div>`+g.slice(0,cap).map(x=>row(x[0],x[1])).join(''):'').join(''):'<p class="mut" style="padding:14px 0">No starting points in this NPI range. Try Any NPI or Our region.</p>');
+  $('more').hidden=G.every(g=>g.length<=cap)}
+ else{$('cand').innerHTML=head(`${a.length} team${a.length==1?'':'s'}, A to Z`)+a.slice(0,show).map(t=>row(t,'')).join('');$('more').hidden=a.length<=show}
  document.querySelectorAll('#reg button').forEach(b=>b.setAttribute('aria-pressed',!q&&+b.dataset.r==reg));document.querySelectorAll('#tier button').forEach(b=>b.setAttribute('aria-pressed',!q&&+b.dataset.t==tier))}
 $('school').innerHTML=C.map(c=>`<option>${esc(c)}</option>`).join('');
 try{const s=localStorage.getItem('cciw-wvb-npi-me');if(C.includes(s))me=s}catch(e){}
