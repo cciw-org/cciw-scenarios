@@ -57,7 +57,7 @@ header select{background:#fff;color:#231f20;border-color:#fff}header label{font-
 <section aria-labelledby="s2"><h2 id="s2">Try an opponent</h2>
 <p class="mut" style="margin-top:6px">Add a team as a win or a loss. Each button shows what your projected NPI would become.</p>
 <input id="q" type="search" placeholder="Search all Division III teams" aria-label="Search all Division III teams">
-<div class="row" id="reg"><button data-r="2">Starting points</button><button data-r="1">Our region</button><button data-r="0">Nationwide</button></div>
+<div class="row" id="reg"><button data-r="2" id="forme"></button><button data-r="1">Everyone in region</button><button data-r="0">Everyone nationwide</button></div>
 <div class="row" id="tier" style="margin-top:8px"><button data-t="0">Any NPI</button><button data-t="1"></button><button data-t="2"></button></div>
 <p class="sm mut" id="rnote" style="margin-top:10px"></p><div id="cand"></div><button id="more">Show more</button></section>
 </div></main>
@@ -127,18 +127,19 @@ function cands(){const hi=yr==2026?55.5:60,lo=yr==2026?48:52.5,tb=document.query
  const w=(o,r)=>f(calc([...ms,mk(o,r)]).n),sug=reg==2&&!q,on=o=>ms.filter(m=>m.o==o).length;
  const row=(t,why)=>`<div class="c"><div><strong>${esc(t[0])}</strong><div class="sm mut">${why?esc(why)+'. ':''}${esc(t[1])}, ${esc(t[5])}. 2026 NPI ${f(t[2])}${yr==2026?'':', rated '+f(rate(t[0]))+' for 2027'}${on(t[0])?'. On your schedule':''}</div></div>${['W','L'].map(r=>`<button data-add="${D.teams.indexOf(t)}" data-r="${r}" aria-label="Add ${esc(t[0])} as a ${r=='W'?'win':'loss'}">${w(t[0],r)}</button>`).join('')}</div>`;
  const head=s=>`<div class="c h"><div>${s}</div><span>Add as win</span><span>Add as loss</span></div>`;
- $('rnote').hidden=!sug;
+ $('rnote').hidden=!sug;$('forme').textContent='For '+me;
  if(sug){const mine=new Map(),peers=new Map();
   for(const[o,r]of D.sched[me])if(!conf(o))mine.set(o,(mine.get(o)||'')+r);
   for(const c of C)if(c!=me&&c!='Concordia Wisconsin')for(const o of new Set(D.sched[c].map(x=>x[0])))if(!C.includes(o))peers.set(o,[...(peers.get(o)||[]),c]);
-  const free=a.filter(t=>!on(t[0])),G=[[],[],[]],my=T.get(me)[2];
-  for(const t of free){if(mine.has(t[0])){const s=mine.get(t[0]),W=s.split('W').length-1,L=s.length-W;G[0].push([t,`You went ${W}-${L} against them`])}
+  const free=a.filter(t=>!on(t[0])),G=[[],[],[]],lv=[...new Set(D.sched[me].map(x=>x[0]))].filter(o=>!C.includes(o)).map(o=>T.get(o)[2]).sort((x,y)=>x-y),qt=q=>{const p=(lv.length-1)*q,k=Math.floor(p);return lv[k]+((lv[k+1]??lv[k])-lv[k])*(p-k)},bot=qt(.25),top=qt(.75),fit=t=>t[2]>=bot&&t[2]<=top;
+  for(const t of free){if(mine.has(t[0])){const s=mine.get(t[0]),W=s.split('W').length-1,L=s.length-W;G[0].push([t,`${W}-${L} against them`])}
+   else if(!fit(t))continue;
    else if(peers.has(t[0])){const p=peers.get(t[0]);G[1].push([t,p.length>3?`Played ${p.length} CCIW teams`:'Played '+p.join(', '),p.length])}
-   else if(t[4]&&Math.abs(t[2]-my)<=4)G[2].push([t,'',-Math.abs(t[2]-my)])}
+   else if(t[4])G[2].push([t,'',t[2]])}
   G[1].sort((x,y)=>y[2]-x[2]);G[2].sort((x,y)=>y[2]-x[2]);const cap=show/2;
-  const names=['You played them in 2026','Other CCIW teams played them in 2026','In our region, within 4 points of your 2026 NPI'],n=G.reduce((s,g)=>s+g.length,0);
-  $('rnote').textContent='Ideas drawn from 2026 schedules and NPI, not conference recommendations. Teams already in this plan are left out. Use the NPI buttons to narrow the list.';
-  $('cand').innerHTML=head(`${n} team${n==1?'':'s'}`)+(n?G.map((g,i)=>g.length?`<div class="gh">${names[i]} (${g.length})</div>`+g.slice(0,cap).map(x=>row(x[0],x[1])).join(''):'').join(''):'<p class="mut" style="padding:14px 0">No starting points in this NPI range. Try Any NPI or Our region.</p>');
+  const names=[me+' played them in 2026','Other CCIW teams played them, at your level','Others in our region, at your level'],n=G.reduce((s,g)=>s+g.length,0);
+  $('rnote').textContent=`This list is built for ${me}. “At your level” means a 2026 NPI from ${f(bot)} to ${f(top)}, the middle half of the teams ${me} played outside the CCIW. These are ideas, not conference recommendations. Teams already in this plan are left out.`;
+  $('cand').innerHTML=head(`${n} team${n==1?'':'s'}`)+(n?G.map((g,i)=>g.length?`<div class="gh">${names[i]} (${g.length})</div>`+g.slice(0,cap).map(x=>row(x[0],x[1])).join(''):'').join(''):'<p class="mut" style="padding:14px 0">No starting points in this NPI range. Try Any NPI or Everyone in region.</p>');
   $('more').hidden=G.every(g=>g.length<=cap)}
  else{$('cand').innerHTML=head(`${a.length} team${a.length==1?'':'s'}, A to Z`)+a.slice(0,show).map(t=>row(t,'')).join('');$('more').hidden=a.length<=show}
  document.querySelectorAll('#reg button').forEach(b=>b.setAttribute('aria-pressed',!q&&+b.dataset.r==reg));document.querySelectorAll('#tier button').forEach(b=>b.setAttribute('aria-pressed',!q&&+b.dataset.t==tier))}
